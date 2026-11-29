@@ -1,0 +1,120 @@
+/* Header Logo left, title centred */
+.dash-heading {
+  text-align: center;
+}
+
+.dash-heading h1 {
+  margin: 0;
+  font-size: var(--fs-h3);
+}
+
+.dash-heading p {
+  margin: 0 auto;
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+}
+
+/* Page width */
+main.dashboard {
+  max-width: 1400px;
+}
+
+/* KPI row 3 across and stacked on phones  */
+.kpi-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-5);
+  margin-bottom: var(--space-5);
+}
+
+/*Chart grid 1 column phone, 2 tablet, 3 desktop  */
+.dash-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+  margin-bottom: 0;
+}
+
+/* 600px and wider (tablet and up) */
+@media (min-width: 600px) {
+  .kpi-row {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .dash-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* 1200px and wider (desktop) */
+@media (min-width: 1200px) {
+  .dash-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Cards inside the grid shouldn't add section spacing */
+.dash-grid > .chart-card,
+.kpi-row {
+  margin-bottom: 0;
+}
+
+/* Chart area  */
+.chart-area {
+  position: relative;
+  min-height: 220px;
+}
+
+/* Shown if the data can't load */
+.chart-message {
+  padding: var(--space-5);
+  background: var(--color-bg);
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+/* Shared chart*/
+.domain,
+.tick line {
+  stroke: var(--color-text-secondary);
+}
+
+/* Gridlines */
+.grid .tick line,
+.grid-line {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+/* Bars hover highlights */
+.bar {
+  transition: fill var(--transition);
+}
+
+.bar:hover {
+  fill: var(--color-amber-deep);
+}
+
+.value-label {
+  font-family: var(--font-data);
+  font-size: var(--fs-tick);
+  font-weight: var(--fw-semibold);
+  fill: var(--color-text);
+}
+
+/* KPI load animation */
+.kpi-card {
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 600ms ease,
+    transform 600ms ease;
+}
+
+.kpi-card.is-loaded {
+  opacity: 1;
+  transform: none;
+}

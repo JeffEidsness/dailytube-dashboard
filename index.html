@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DailyTube Dashboard</title>
+
+    <!-- Fonts and icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Alatsi&family=Quicksand:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/icon?family=Material+Icons"
+      rel="stylesheet"
+    />
+
+    <!-- Pattern library styles created in Project 1 -->
+    <link rel="stylesheet" href="css/variables.css" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/typography.css" />
+    <link rel="stylesheet" href="css/components.css" />
+    <link rel="stylesheet" href="css/dashboard.css" />
+  </head>
+
+  <body>
+    <!-- Header -->
+    <header class="site-header">
+      <a href="index.html" class="site-logo">
+        <img src="assets/img/logo.png" alt="DailyTube home" />
+      </a>
+      <div class="dash-heading">
+        <h1>DailyTube Dashboard</h1>
+        <p>Insights from the top YouTube channels</p>
+      </div>
+    </header>
+
+    <main class="dashboard">
+      <!-- Single Value charts (Charts 7–9) -->
+      <section class="kpi-row" aria-label="Headline figures">
+        <article class="kpi-card" id="kpi7">
+          <p class="kpi-label">Top category by subscribers</p>
+          <p class="kpi-value" data-kpi="value">&nbsp;</p>
+          <p class="kpi-unit" data-kpi="detail">&nbsp;</p>
+        </article>
+
+        <article class="kpi-card" id="kpi8">
+          <p class="kpi-label">Country with most top channels</p>
+          <p class="kpi-value" data-kpi="value">&nbsp;</p>
+          <p class="kpi-unit" data-kpi="detail">&nbsp;</p>
+        </article>
+
+        <article class="kpi-card" id="kpi9">
+          <p class="kpi-label">Most subscribed channel</p>
+          <p class="kpi-value" data-kpi="value">&nbsp;</p>
+          <p class="kpi-unit" data-kpi="detail">&nbsp;</p>
+        </article>
+      </section>
+
+      <!-- Multi valued charts (Charts 1–6)  -->
+      <section class="dash-grid" aria-label="Charts">
+        <!-- Chart 1 -->
+        <section class="chart-card" id="chart1">
+          <div class="chart-card-header">
+            <h2 class="chart-title">Share of top channels by category</h2>
+            <div class="chart-controls" id="chart1-controls"></div>
+          </div>
+          <div class="chart-area" id="chart1-area"></div>
+          <p class="chart-source">Source: Top 100 YouTubers dataset</p>
+        </section>
+
+        <!-- Chart 2  -->
+        <section class="chart-card" id="chart2">
+          <div class="chart-card-header">
+            <h2 class="chart-title">Likes vs subscribers</h2>
+            <div class="chart-controls" id="chart2-controls"></div>
+          </div>
+          <div class="chart-area" id="chart2-area"></div>
+          <p class="chart-source">Source: Top 100 YouTubers dataset</p>
+        </section>
+
+        <!-- Chart 3 -->
+        <section class="chart-card" id="chart3">
+          <div class="chart-card-header">
+            <h2 class="chart-title">Number of top YouTubers by country</h2>
+            <div class="chart-controls" id="chart3-controls"></div>
+          </div>
+          <div class="chart-area" id="chart3-area"></div>
+          <p class="chart-source">Source: Top 100 YouTubers dataset</p>
+        </section>
+
+        <!-- Chart 4 -->
+        <section class="chart-card" id="chart4">
+          <div class="chart-card-header">
+            <h2 class="chart-title">Average views per year: top 5 channels</h2>
+            <div class="chart-controls" id="chart4-controls"></div>
+          </div>
+          <div class="chart-area" id="chart4-area"></div>
+          <p class="chart-source">Source: Average views every year dataset</p>
+        </section>
+
+        <!-- Chart 5 -->
+        <section class="chart-card" id="chart5">
+          <div class="chart-card-header">
+            <h2 class="chart-title">Quarterly income: top 5 channels</h2>
+            <div class="chart-controls" id="chart5-controls"></div>
+          </div>
+          <div class="chart-area" id="chart5-area"></div>
+          <p class="chart-source">Source: Top 100 YouTubers dataset</p>
+        </section>
+
+        <!-- Chart 6  -->
+        <section class="chart-card" id="chart6">
+          <div class="chart-card-header">
+            <h2 class="chart-title" id="chart6-title">
+              YouTube channels by category: IN
+            </h2>
+            <div class="chart-controls" id="chart6-controls"></div>
+          </div>
+          <div class="chart-area" id="chart6-area"></div>
+          <p class="chart-source">Source: Top 100 YouTubers dataset</p>
+        </section>
+      </section>
+    </main>
+
+    <!-- Shared tooltip -->
+    <div id="tooltip" class="chart-tooltip" role="tooltip"></div>
+
+    <footer class="site-footer">
+      <p>INFO3171 User Interface &amp; Data Visualization</p>
+      <p>Malcolm Grace, Jeff Eidsness, Sarah McDermid</p>
+      <p>&copy; 2026 DailyTube</p>
+    </footer>
+
+    <!-- D3  -->
+    <script src="lib/d3.v7.min.js"></script>
+
+    <!-- Shared foundation -->
+    <script src="js/core.js"></script>
+    <script src="js/data.js"></script>
+
+    <!-- One file per chart  -->
+    <script src="js/kpi.js"></script>
+    <script src="js/chart1.js"></script>
+    <script src="js/chart2.js"></script>
+    <script src="js/chart3.js"></script>
+    <script src="js/chart4.js"></script>
+    <script src="js/chart5.js"></script>
+    <script src="js/chart6.js"></script>
+
+    <!-- Starts everything. Loads the data and draws each chart -->
+    <script src="js/main.js"></script>
+  </body>
+</html>
