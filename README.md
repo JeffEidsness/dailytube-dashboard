@@ -15,7 +15,7 @@ The data files only load through a web server, so use XAMPP:
 | Person           | Files                                                                                                    | Charts                                                           |
 | ---------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | A: Jeff Eidsness | `index.html`, `css/dashboard.css`, `js/core.js`, `js/data.js`, `js/main.js`, `js/kpi.js`, `js/chart3.js` | Layout, data loading, KPIs 7–9, Chart 3                          |
-| B                | `js/chart1.js`, `js/chart2.js`, `js/chart6.js`                                                           | Donut, scatter (brush), country dropdown                         |
+| B: Malcolm Grace | `js/chart1.js`, `js/chart2.js`, `js/chart6.js`                                                           | Donut, scatter (brush), country dropdown                         |
 | C                | `js/chart4.js`, `js/chart5.js`                                                                           | Line (legend, zoom), grouped horizontal bar (radio style change) |
 
 **Only edit your own files.** `index.html` already has a card and a `<script>` tag for every chart, and `main.js` draws each chart automatically once its file defines it.
