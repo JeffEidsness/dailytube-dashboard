@@ -118,3 +118,10 @@ main.dashboard {
   opacity: 1;
   transform: none;
 }
+/* Notes uunder charts shown differently */
+.chart-note {
+  margin: var(--space-1) 0 0;
+  font-size: var(--fs-xs);
+  font-style: italic;
+  color: var(--color-text-secondary);
+}
