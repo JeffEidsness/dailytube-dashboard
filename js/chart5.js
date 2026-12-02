@@ -1,42 +1,22 @@
-var CHART5_TOKENS = [
-  "--chart-1",
-  "--chart-2",
-  "--chart-3",
-  "--chart-4",
-];
+var CHART5_TOKENS = ["--chart-1", "--chart-2", "--chart-3", "--chart-4"];
 
 DT.charts.chart5 = function (data) {
   var quarters = ["Q1", "Q2", "Q3", "Q4"];
   var maxCategories = 4;
   var mode = "grouped";
 
-  var rows = d3
-    .rollups(
-      data.channels.filter(function (c) {
-        return c.category;
-      }),
-      function (v) {
-        return quarters.map(function (q, i) {
-          return d3.sum(v, function (c) {
-            return c.income[i];
-          });
-        });
-      },
-      function (c) {
-        return c.category;
-      }
-    )
-    .map(function (p) {
-      return {
-        category: p[0],
-        values: p[1],
-        total: d3.sum(p[1]),
-      };
-    })
-    .sort(function (a, b) {
-      return d3.descending(a.total, b.total);
-    })
-    .slice(0, maxCategories);
+  // The client's top 5 channels
+  var short = { "ABCkidTV - Nursery Rhymes": "ABCkidTV" };
+  var rows = data.top5.map(function (name) {
+    var ch = data.channels.find(function (c) {
+      return c.name === name;
+    });
+    return {
+      category: short[name] || name,
+      values: ch.income.slice(),
+      total: d3.sum(ch.income),
+    };
+  });
 
   if (!rows.length) return;
 
@@ -49,7 +29,7 @@ DT.charts.chart5 = function (data) {
     {
       height: rows.length * groupHeight + 40,
       margin: { left: 100, right: 80, top: 12 },
-    }
+    },
   );
 
   var controls = d3.select("#chart5-controls");
@@ -60,7 +40,10 @@ DT.charts.chart5 = function (data) {
     .append("div")
     .attr("class", "segmented")
     .attr("role", "radiogroup")
-    .attr("aria-label", "Bar layout");
+    .attr(
+      "aria-label",
+      "Grouped horizontal bar chart of quarterly income for the top 5 YouTube channels.",
+    );
 
   [
     { value: "grouped", label: "Grouped" },
@@ -88,7 +71,7 @@ DT.charts.chart5 = function (data) {
     .domain(
       rows.map(function (d) {
         return d.category;
-      })
+      }),
     )
     .range([0, chart.height])
     .paddingInner(0.25);
@@ -115,12 +98,9 @@ DT.charts.chart5 = function (data) {
     .attr("class", "x-axis")
     .attr("transform", "translate(0," + chart.height + ")");
 
-  chart.g
-    .append("g")
-    .attr("class", "y-axis")
-    .call(d3.axisLeft(y0));
+  chart.g.append("g").attr("class", "y-axis").call(d3.axisLeft(y0));
 
-  DT.axisTitles(chart, "Income", "Category");
+  DT.axisTitles(chart, "Income (USD)", "Category");
 
   function barData(d) {
     var running = 0;
@@ -171,7 +151,7 @@ DT.charts.chart5 = function (data) {
           quarters[d.quarter] +
           "</strong>" +
           d3.format(",")(d.value) +
-          " income"
+          " income",
       );
     })
     .on("mouseleave", function () {
@@ -180,23 +160,19 @@ DT.charts.chart5 = function (data) {
 
   function update(animate) {
     if (mode === "grouped") {
-      x
-        .domain([
-          0,
-          d3.max(rows, function (d) {
-            return d3.max(d.values);
-          }),
-        ])
-        .nice();
+      x.domain([
+        0,
+        d3.max(rows, function (d) {
+          return d3.max(d.values);
+        }),
+      ]).nice();
     } else {
-      x
-        .domain([
-          0,
-          d3.max(rows, function (d) {
-            return d.total;
-          }),
-        ])
-        .nice();
+      x.domain([
+        0,
+        d3.max(rows, function (d) {
+          return d.total;
+        }),
+      ]).nice();
     }
 
     var t = d3
@@ -206,20 +182,12 @@ DT.charts.chart5 = function (data) {
 
     gridG
       .transition(t)
-      .call(
-        d3
-          .axisBottom(x)
-          .ticks(7)
-          .tickSize(-chart.height)
-          .tickFormat("")
-      )
+      .call(d3.axisBottom(x).ticks(4).tickSize(-chart.height).tickFormat(""))
       .call(function (g) {
         g.select(".domain").remove();
       });
 
-    xAxisG
-      .transition(t)
-      .call(d3.axisBottom(x).ticks(7).tickFormat(fmt));
+    xAxisG.transition(t).call(d3.axisBottom(x).ticks(4).tickFormat(fmt));
 
     var sel = animate
       ? bars.transition(t)
@@ -237,9 +205,7 @@ DT.charts.chart5 = function (data) {
         return mode === "grouped" ? y1(d.quarter) : 0;
       })
       .attr("height", function () {
-        return mode === "grouped"
-          ? y1.bandwidth()
-          : y0.bandwidth();
+        return mode === "grouped" ? y1.bandwidth() : y0.bandwidth();
       })
       .attr("x", function (d) {
         return x(span(d)[0]);

@@ -6,7 +6,7 @@ DT.charts.chart6 = function (data) {
   var controls = d3.select("#chart6-controls");
   var W = area.node().clientWidth || 540;
   var H = 360;
-  var margin = { top: 20, right: 20, bottom: 90, left: 60 };
+  var margin = { top: 20, right: 20, bottom: 110, left: 60 };
   var innerW = W - margin.left - margin.right;
   var innerH = H - margin.top - margin.bottom;
 
