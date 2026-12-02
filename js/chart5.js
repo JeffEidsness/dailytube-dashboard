@@ -100,7 +100,7 @@ DT.charts.chart5 = function (data) {
 
   chart.g.append("g").attr("class", "y-axis").call(d3.axisLeft(y0));
 
-  DT.axisTitles(chart, "Income (USD)", "Category");
+  DT.axisTitles(chart, "Income (USD)", "Channel");
 
   function barData(d) {
     var running = 0;
