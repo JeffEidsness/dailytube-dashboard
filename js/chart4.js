@@ -1,41 +1,93 @@
-// chart4.js: Monthly Views Trend (Billions), interactive legend + wheel zoom
+var CHART4_TOKENS = [
+  "--chart-1",
+  "--chart-2",
+  "--chart-3",
+  "--chart-4",
+  "--chart-5",
+  "--chart-6",
+];
+
 DT.charts.chart4 = function (data) {
-  var months = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-  ];
+  var series = data.top5.map(function (name, i) {
+    var points = data.yearlyViews
+      .filter(function (r) {
+        return r.year !== null && r.values[name] !== null;
+      })
+      .map(function (r) {
+        return {
+          year: r.year,
+          value: r.values[name],
+          series: name,
+        };
+      });
 
-  // Values and colors from the sheet (Sunburst, Tangerine, Graphite)
-  var series = [
-    { name: "Music",     color: "#FFBD59", values: [32, 30, 33, 35, 38, 40, 43, 42, 39, 37, 38, 41] },
-    { name: "Gaming",    color: "#C98A00", values: [25, 27, 29, 28, 31, 34, 36, 37, 33, 30, 32, 35] },
-    { name: "Education", color: "#FFD98A", values: [12, 13, 14, 13, 15, 16, 17, 16, 15, 14, 16, 18] },
-  ];
-
-  // Each point keeps its month index (i) because the x scale is numeric
-  series.forEach(function (s) {
-    s.points = s.values.map(function (v, i) {
-      return { i: i, month: months[i], value: v, series: s.name };
-    });
+    return {
+      name: name,
+      color: "var(" + CHART4_TOKENS[i % CHART4_TOKENS.length] + ")",
+      points: points,
+    };
   });
+
+  var allPoints = d3.merge(
+    series.map(function (s) {
+      return s.points;
+    })
+  );
+
+  var yearExtent = d3.extent(data.yearlyViews, function (r) {
+    return r.year;
+  });
+
+  var maxValue = d3.max(allPoints, function (d) {
+    return d.value;
+  });
+
+  var peak = allPoints.reduce(function (a, b) {
+    return b.value > a.value ? b : a;
+  }, allPoints[0]);
+
+  var fmt = d3.format("~s");
 
   var chart = DT.makeChart(
     "chart4",
-    "Line chart of monthly views in billions for Music, Gaming and Education. " +
-      "Music is highest every month, peaking in July at 43 billion. " +
-      "Scroll to zoom, double-click to reset, click the legend to hide or show a line.",
+    "Line chart of average views per year for the top " +
+      series.length +
+      " channels, from " +
+      yearExtent[0] +
+      " to " +
+      yearExtent[1] +
+      ". The highest value is " +
+      peak.series +
+      " in " +
+      peak.year +
+      " at " +
+      fmt(peak.value) +
+      " views.",
     {
       height: 360,
-      margin: { left: 56, right: 120, top: 12 },
-    },
+      margin: { left: 64, right: 24, top: 12 },
+    }
   );
 
-  // Scales: x is linear over month indices so zoom can rescale it
-  var x = d3.scaleLinear().domain([-0.5, 11.5]).range([0, chart.width]);
-  var zx = x; // the current (zoomed) x scale
-  var y = d3.scaleLinear().domain([0, 50]).range([chart.height, 0]);
+  var x = d3
+    .scaleLinear()
+    .domain([yearExtent[0] - 0.5, yearExtent[1] + 0.5])
+    .range([0, chart.width]);
 
-  // Clip path: keeps lines and dots inside the plot while zoomed
+  var zx = x;
+
+  var y = d3
+    .scaleLinear()
+    .domain([0, maxValue * 1.1])
+    .nice()
+    .range([chart.height, 0]);
+
+  chart.g
+    .append("rect")
+    .attr("width", chart.width)
+    .attr("height", chart.height)
+    .attr("fill", "transparent");
+
   chart.g
     .append("defs")
     .append("clipPath")
@@ -44,16 +96,14 @@ DT.charts.chart4 = function (data) {
     .attr("width", chart.width)
     .attr("height", chart.height);
 
-  // Horizontal gridlines
   chart.g
     .append("g")
     .attr("class", "grid")
-    .call(d3.axisLeft(y).ticks(10).tickSize(-chart.width).tickFormat(""))
+    .call(d3.axisLeft(y).ticks(8).tickSize(-chart.width).tickFormat(""))
     .call(function (g) {
       g.select(".domain").remove();
     });
 
-  // Axes
   var xAxisG = chart.g
     .append("g")
     .attr("class", "x-axis")
@@ -61,46 +111,49 @@ DT.charts.chart4 = function (data) {
 
   function drawXAxis() {
     var d = zx.domain();
-    var ticks = d3.range(0, 12).filter(function (i) {
-      return i >= d[0] && i <= d[1];
-    });
+
+    var ticks = d3
+      .range(yearExtent[0], yearExtent[1] + 1)
+      .filter(function (yr) {
+        return yr >= d[0] && yr <= d[1];
+      });
+
     xAxisG.call(
-      d3
-        .axisBottom(zx)
-        .tickValues(ticks)
-        .tickFormat(function (i) {
-          return months[i];
-        }),
+      d3.axisBottom(zx).tickValues(ticks).tickFormat(d3.format("d"))
     );
   }
+
   drawXAxis();
 
   chart.g
     .append("g")
     .attr("class", "y-axis")
-    .call(d3.axisLeft(y).ticks(10).tickFormat(d3.format("d")));
+    .call(d3.axisLeft(y).ticks(8).tickFormat(fmt));
 
-  DT.axisTitles(chart, "Month", "Views (B)");
+  DT.axisTitles(chart, "Year", "Average views");
 
-  // Line generator reads zx, so reassigning zx on zoom redraws correctly
   var line = d3
     .line()
     .x(function (d) {
-      return zx(d.i);
+      return zx(d.year);
     })
     .y(function (d) {
       return y(d.value);
     })
     .curve(d3.curveMonotoneX);
 
-  // Everything that zooms lives inside one clipped group
-  var plot = chart.g.append("g").attr("clip-path", "url(#clip-chart4)");
+  var plot = chart.g
+    .append("g")
+    .attr("clip-path", "url(#clip-chart4)");
 
-  // One group per series (line + dots) so the legend can hide it as a unit
   var groups = {};
+  var drawDuration = DT.config.duration * 2;
 
   series.forEach(function (s, i) {
-    var g = plot.append("g").attr("class", "series series-" + i);
+    var g = plot
+      .append("g")
+      .attr("class", "series series-" + i);
+
     groups[s.name] = g;
 
     var path = g
@@ -108,7 +161,7 @@ DT.charts.chart4 = function (data) {
       .datum(s.points)
       .attr("class", "line")
       .attr("fill", "none")
-      .attr("stroke", s.color)
+      .style("stroke", s.color)
       .attr("stroke-width", 2.5)
       .attr("d", line);
 
@@ -119,34 +172,39 @@ DT.charts.chart4 = function (data) {
       .attr("stroke-dashoffset", length)
       .transition()
       .delay(i * 150)
-      .duration(DT.config.duration * 2)
+      .duration(drawDuration)
       .ease(DT.config.ease)
       .attr("stroke-dashoffset", 0)
       .on("end", function () {
-        // Remove the dash trick, or the line breaks when zoomed
         d3.select(this)
           .attr("stroke-dasharray", null)
           .attr("stroke-dashoffset", null);
       });
 
-    g.selectAll(".dot")
+    g.selectAll(".line-dot")
       .data(s.points, function (d) {
-        return d.month;
+        return d.year;
       })
       .join("circle")
-      .attr("class", "dot")
+      .attr("class", "line-dot")
       .attr("cx", function (d) {
-        return zx(d.i);
+        return zx(d.year);
       })
       .attr("cy", function (d) {
         return y(d.value);
       })
       .attr("r", 0)
-      .attr("fill", s.color)
+      .style("fill", s.color)
       .on("mousemove", function (event, d) {
         DT.tooltip.show(
           event,
-          "<strong>" + d.series + " · " + d.month + "</strong>" + d.value + "B views",
+          "<strong>" +
+            d.series +
+            " · " +
+            d.year +
+            "</strong>" +
+            d3.format(",")(d.value) +
+            " avg views"
         );
       })
       .on("mouseleave", function () {
@@ -160,83 +218,93 @@ DT.charts.chart4 = function (data) {
       .attr("r", 4);
   });
 
-  // Zoom: wheel only (no drag-to-pan), double-click resets
+  var ready = false;
+
+  setTimeout(function () {
+    ready = true;
+  }, drawDuration + series.length * 150 + 100);
+
   function zoomed(event) {
     zx = event.transform.rescaleX(x);
+
     drawXAxis();
+
     plot.selectAll(".line").attr("d", line);
-    plot.selectAll(".dot").attr("cx", function (d) {
-      return zx(d.i);
+
+    plot.selectAll(".line-dot").attr("cx", function (d) {
+      return zx(d.year);
     });
   }
 
   var zoom = d3
     .zoom()
     .scaleExtent([1, 6])
-    .extent([[0, 0], [chart.width, chart.height]])
-    .translateExtent([[0, 0], [chart.width, chart.height]])
+    .extent([
+      [0, 0],
+      [chart.width, chart.height],
+    ])
+    .translateExtent([
+      [0, 0],
+      [chart.width, chart.height],
+    ])
     .filter(function (event) {
-      // Ignore the legend; allow only the wheel
-      if (event.target.closest && event.target.closest(".legend")) return false;
+      if (!ready) return false;
+      if (event.target.closest && event.target.closest(".legend")) {
+        return false;
+      }
       return event.type === "wheel";
     })
     .on("zoom", zoomed);
 
   chart.g.call(zoom).on("dblclick", function (event) {
-    if (event.target.closest && event.target.closest(".legend")) return;
-    chart.g.transition().duration(400).call(zoom.transform, d3.zoomIdentity);
+    if (!ready) return;
+
+    if (event.target.closest && event.target.closest(".legend")) {
+      return;
+    }
+
+    chart.g
+      .transition()
+      .duration(400)
+      .call(zoom.transform, d3.zoomIdentity);
   });
 
-  // Interactive legend: click an entry to hide or show that line
   var hidden = {};
 
-  var legend = chart.g
-    .append("g")
-    .attr("class", "legend")
-    .attr("transform", "translate(" + (chart.width + 16) + ",0)");
+  var legend = d3
+    .select("#chart4-controls")
+    .attr("class", "legend legend-row")
+    .attr("role", "group")
+    .attr("aria-label", "Show or hide channels");
 
-  series.forEach(function (s, i) {
-    var row = legend
-      .append("g")
-      .attr("class", "legend-item")
-      .attr("transform", "translate(0," + i * 24 + ")")
-      .style("cursor", "pointer")
-      .on("click", function () {
-        hidden[s.name] = !hidden[s.name];
+  legend.selectAll("*").remove();
 
-        groups[s.name]
-          .transition()
-          .duration(250)
-          .style("opacity", hidden[s.name] ? 0 : 1);
+  series.forEach(function (s) {
+    var btn = legend
+      .append("button")
+      .attr("type", "button")
+      .attr("class", "legend-btn")
+      .attr("aria-pressed", "true")
+      .style("--c", s.color);
 
-        // A hidden series must not show tooltips
-        groups[s.name].style("pointer-events", hidden[s.name] ? "none" : "all");
+    btn.append("span").attr("class", "dot");
 
-        row.transition().duration(250).style("opacity", hidden[s.name] ? 0.35 : 1);
-      });
+    btn.append("span").text(s.name);
 
-    // Invisible hit area so the whole row is clickable
-    row
-      .append("rect")
-      .attr("x", 0)
-      .attr("y", -11)
-      .attr("width", 100)
-      .attr("height", 22)
-      .attr("fill", "transparent");
+    btn.on("click", function () {
+      hidden[s.name] = !hidden[s.name];
 
-    row
-      .append("line")
-      .attr("x1", 0)
-      .attr("x2", 22)
-      .attr("y1", 0)
-      .attr("y2", 0)
-      .attr("stroke", s.color)
-      .attr("stroke-width", 2.5);
+      groups[s.name]
+        .transition()
+        .duration(250)
+        .style("opacity", hidden[s.name] ? 0 : 1);
 
-    row
-      .append("text")
-      .attr("x", 28)
-      .attr("dy", "0.35em")
-      .text(s.name);
+      groups[s.name].style(
+        "pointer-events",
+        hidden[s.name] ? "none" : null
+      );
+
+      btn.attr("aria-pressed", String(!hidden[s.name]));
+    });
   });
 };

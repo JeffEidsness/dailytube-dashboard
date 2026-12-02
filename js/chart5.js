@@ -1,60 +1,78 @@
-// chart5.js: Uploads by Category & Quarter (horizontal bars, grouped / stacked)
+var CHART5_TOKENS = [
+  "--chart-1",
+  "--chart-2",
+  "--chart-3",
+  "--chart-4",
+];
+
 DT.charts.chart5 = function (data) {
   var quarters = ["Q1", "Q2", "Q3", "Q4"];
+  var maxCategories = 4;
   var mode = "grouped";
 
-  // Values read from the image
-  var rows = [
-    { category: "Music",     values: [80, 95, 110, 130] },
-    { category: "Gaming",    values: [60, 70, 85, 100] },
-    { category: "Education", values: [40, 45, 50, 60] },
-    { category: "Comedy",    values: [55, 60, 70, 80] },
-  ];
+  var rows = d3
+    .rollups(
+      data.channels.filter(function (c) {
+        return c.category;
+      }),
+      function (v) {
+        return quarters.map(function (q, i) {
+          return d3.sum(v, function (c) {
+            return c.income[i];
+          });
+        });
+      },
+      function (c) {
+        return c.category;
+      }
+    )
+    .map(function (p) {
+      return {
+        category: p[0],
+        values: p[1],
+        total: d3.sum(p[1]),
+      };
+    })
+    .sort(function (a, b) {
+      return d3.descending(a.total, b.total);
+    })
+    .slice(0, maxCategories);
 
-  rows.forEach(function (r) {
-    r.total = d3.sum(r.values);
-  });
+  if (!rows.length) return;
 
-  var colors = ["#FFBD59", "#E07B2A", "#A8500F", "#FFD98A"];
+  var fmt = d3.format("~s");
   var groupHeight = 90;
 
   var chart = DT.makeChart(
     "chart5",
-    "Horizontal bar chart of uploads by category and quarter, switchable " +
-      "between grouped and stacked. Music has the most uploads.",
+    "Horizontal bar chart of income by category and quarter.",
     {
       height: rows.length * groupHeight + 40,
       margin: { left: 100, right: 80, top: 12 },
-    },
+    }
   );
 
-  // Radio buttons, inserted above the chart's <svg>
-  var svgNode = chart.g.node().ownerSVGElement;
-  var controls = d3
-    .select(svgNode.parentNode)
-    .insert("div", function () {
-      return svgNode;
-    })
-    .attr("class", "chart-controls")
-    .style("display", "flex")
-    .style("gap", "16px")
-    .style("margin-bottom", "8px");
+  var controls = d3.select("#chart5-controls");
+
+  controls.selectAll("*").remove();
+
+  var seg = controls
+    .append("div")
+    .attr("class", "segmented")
+    .attr("role", "radiogroup")
+    .attr("aria-label", "Bar layout");
 
   [
     { value: "grouped", label: "Grouped" },
     { value: "stacked", label: "Stacked" },
   ].forEach(function (o) {
-    var label = controls
-      .append("label")
-      .style("cursor", "pointer")
-      .style("display", "flex")
-      .style("align-items", "center")
-      .style("gap", "6px");
+    var id = "chart5-mode-" + o.value;
 
-    label
+    seg
       .append("input")
       .attr("type", "radio")
       .attr("name", "chart5-mode")
+      .attr("id", id)
       .attr("value", o.value)
       .property("checked", o.value === mode)
       .on("change", function () {
@@ -62,33 +80,31 @@ DT.charts.chart5 = function (data) {
         update(true);
       });
 
-    label.append("span").text(o.label);
+    seg.append("label").attr("for", id).text(o.label);
   });
 
-  // Outer scale: one band per category (vertical position)
   var y0 = d3
     .scaleBand()
     .domain(
       rows.map(function (d) {
         return d.category;
-      }),
+      })
     )
     .range([0, chart.height])
     .paddingInner(0.25);
 
-  // Inner scale: one band per quarter (grouped mode only)
   var y1 = d3
     .scaleBand()
     .domain(d3.range(quarters.length))
     .range([0, y0.bandwidth()])
     .padding(0.06);
 
-  // Domain depends on the mode, so it is set in update()
   var x = d3.scaleLinear().range([0, chart.width]);
 
-  var color = d3.scaleOrdinal().domain(d3.range(quarters.length)).range(colors);
+  function color(i) {
+    return "var(" + CHART5_TOKENS[i] + ")";
+  }
 
-  // Axis groups (drawn in update)
   var gridG = chart.g
     .append("g")
     .attr("class", "grid")
@@ -99,13 +115,16 @@ DT.charts.chart5 = function (data) {
     .attr("class", "x-axis")
     .attr("transform", "translate(0," + chart.height + ")");
 
-  chart.g.append("g").attr("class", "y-axis").call(d3.axisLeft(y0));
+  chart.g
+    .append("g")
+    .attr("class", "y-axis")
+    .call(d3.axisLeft(y0));
 
-  DT.axisTitles(chart, "Uploads", "Category");
+  DT.axisTitles(chart, "Income", "Category");
 
-  // Bar data: each bar knows its value and running total
-  var barData = function (d) {
+  function barData(d) {
     var running = 0;
+
     return d.values.map(function (v, i) {
       var bar = {
         quarter: i,
@@ -114,12 +133,12 @@ DT.charts.chart5 = function (data) {
         cumStart: running,
         cumEnd: running + v,
       };
+
       running += v;
       return bar;
     });
-  };
+  }
 
-  // Where a bar starts and ends along x, for the current mode
   function span(d) {
     if (mode === "grouped") return [0, d.value];
     return [d.cumStart, d.cumEnd];
@@ -127,9 +146,7 @@ DT.charts.chart5 = function (data) {
 
   var groups = chart.g
     .selectAll(".group")
-    .data(rows, function (d) {
-      return d.category;
-    })
+    .data(rows)
     .join("g")
     .attr("class", "group")
     .attr("transform", function (d) {
@@ -142,45 +159,67 @@ DT.charts.chart5 = function (data) {
     .join("rect")
     .attr("class", "bar")
     .attr("rx", 2)
-    .attr("fill", function (d) {
+    .style("fill", function (d) {
       return color(d.quarter);
     })
     .on("mousemove", function (event, d) {
       DT.tooltip.show(
         event,
-        "<strong>" + d.category + " · " + quarters[d.quarter] + "</strong>" +
-          d.value + " uploads",
+        "<strong>" +
+          d.category +
+          " · " +
+          quarters[d.quarter] +
+          "</strong>" +
+          d3.format(",")(d.value) +
+          " income"
       );
     })
     .on("mouseleave", function () {
       DT.tooltip.hide();
     });
 
-  // Apply the current layout; animate = false on first draw
   function update(animate) {
     if (mode === "grouped") {
-      x.domain([0, 140]);
+      x
+        .domain([
+          0,
+          d3.max(rows, function (d) {
+            return d3.max(d.values);
+          }),
+        ])
+        .nice();
     } else {
-      x.domain([
-        0,
-        d3.max(rows, function (d) {
-          return d.total;
-        }),
-      ]).nice();
+      x
+        .domain([
+          0,
+          d3.max(rows, function (d) {
+            return d.total;
+          }),
+        ])
+        .nice();
     }
 
-    var t = d3.transition().duration(animate ? 600 : 0).ease(DT.config.ease);
+    var t = d3
+      .transition()
+      .duration(animate ? 600 : 0)
+      .ease(DT.config.ease);
 
     gridG
       .transition(t)
-      .call(d3.axisBottom(x).ticks(7).tickSize(-chart.height).tickFormat(""))
+      .call(
+        d3
+          .axisBottom(x)
+          .ticks(7)
+          .tickSize(-chart.height)
+          .tickFormat("")
+      )
       .call(function (g) {
         g.select(".domain").remove();
       });
 
     xAxisG
       .transition(t)
-      .call(d3.axisBottom(x).ticks(7).tickFormat(d3.format("d")));
+      .call(d3.axisBottom(x).ticks(7).tickFormat(fmt));
 
     var sel = animate
       ? bars.transition(t)
@@ -198,7 +237,9 @@ DT.charts.chart5 = function (data) {
         return mode === "grouped" ? y1(d.quarter) : 0;
       })
       .attr("height", function () {
-        return mode === "grouped" ? y1.bandwidth() : y0.bandwidth();
+        return mode === "grouped"
+          ? y1.bandwidth()
+          : y0.bandwidth();
       })
       .attr("x", function (d) {
         return x(span(d)[0]);
@@ -211,7 +252,6 @@ DT.charts.chart5 = function (data) {
 
   update(false);
 
-  // Legend in the right margin
   var legend = chart.g
     .append("g")
     .attr("class", "legend")
@@ -228,8 +268,15 @@ DT.charts.chart5 = function (data) {
       .attr("height", 14)
       .attr("y", -7)
       .attr("rx", 2)
-      .attr("fill", color(i));
+      .style("fill", color(i));
 
-    row.append("text").attr("x", 22).attr("dy", "0.35em").text(q);
+    row
+      .append("text")
+      .attr("x", 22)
+      .attr("dy", "0.35em")
+      .style("font-family", "var(--font-data)")
+      .style("font-size", "var(--fs-legend)")
+      .style("fill", "var(--color-text)")
+      .text(q);
   });
 };
